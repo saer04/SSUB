@@ -1,0 +1,6 @@
+{
+  "name": "KineticType CEP",
+  "description": "Студия генерации CEP-плагинов и кинетической типографики для Adobe After Effects с точным таймингом, разбиением по буквам и анимацией каждого слоя.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
