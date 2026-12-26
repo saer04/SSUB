@@ -24,8 +24,10 @@ import {
   generateCSInterfaceJs,
   generateDebugXml,
   generateHostScriptJsx,
+  generateInstallBat,
   generateInstallReadme,
   generateManifestXml,
+  generateMitLicense,
   generatePresetsJson,
 } from '../utils/cepGenerator';
 import {
@@ -72,7 +74,9 @@ type BundleFileKey =
   | 'version.json'
   | 'CHANGELOG.md'
   | '.debug'
-  | 'INSTALL_README.md';
+  | 'install_ssub.bat'
+  | 'README.md'
+  | 'LICENSE';
 
 export const ExportModal: React.FC<ExportModalProps> = ({
   open,
@@ -109,7 +113,9 @@ export const ExportModal: React.FC<ExportModalProps> = ({
         'version.json': '',
         'CHANGELOG.md': '',
         '.debug': '',
-        'INSTALL_README.md': '',
+        'install_ssub.bat': '',
+        'README.md': '',
+        'LICENSE': '',
       };
     }
     return {
@@ -126,7 +132,9 @@ export const ExportModal: React.FC<ExportModalProps> = ({
       'version.json': generateVersionJson(config, changelog, buildHash),
       'CHANGELOG.md': generateChangelogMd(config, changelog),
       '.debug': generateDebugXml(config),
-      'INSTALL_README.md': generateInstallReadme(config),
+      'install_ssub.bat': generateInstallBat(config),
+      'README.md': generateInstallReadme(config),
+      'LICENSE': generateMitLicense(config),
     };
   }, [open, comp, layers, presets, sourceText, config, changelog, buildHash]);
 

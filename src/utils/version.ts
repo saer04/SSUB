@@ -7,10 +7,16 @@ import { ExtensionConfig, VersionBumpType, VersionEntry } from '../types/kinetic
 export const PLUGIN_NAME = 'SSUB';
 export const PLUGIN_EXTENSION_ID = 'com.ssub.cep';
 export const PLUGIN_AUTHOR = 'SSUB';
-export const PLUGIN_BASE_VERSION = '1.5.0';
+export const PLUGIN_BASE_VERSION = '1.5.1';
 export const PLUGIN_HOST_VERSION = 8;
 
 export const PLUGIN_CHANGELOG: VersionEntry[] = [
+  {
+    version: '1.5.1',
+    date: '2026-12-26',
+    type: 'patch',
+    note: 'Добавлены README.md для GitHub с меткой «Сделано с помощью ИИ», лицензия MIT (LICENSE) и автоустановщик install_ssub.bat для Windows (включая ZIP-архив)',
+  },
   {
     version: '1.5.0',
     date: '2026-12-25',

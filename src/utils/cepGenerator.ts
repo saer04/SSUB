@@ -5289,14 +5289,186 @@ export function generatePresetsJson(
   );
 }
 
+export function generateMitLicense(config: ExtensionConfig): string {
+  const year = new Date().getFullYear();
+  const holder = (config.author || config.panelName || 'SSUB').trim();
+  return `MIT License
+
+Copyright (c) ${year} ${holder} Contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+`;
+}
+
+export function generateInstallBat(config: ExtensionConfig): string {
+  const folderName = sanitizeId(config.extensionId).replace(/\./g, '_');
+  const lines = [
+    '@echo off',
+    'chcp 65001 >nul',
+    'setlocal EnableExtensions',
+    '',
+    `set "EXT_NAME=${config.panelName}"`,
+    `set "EXT_FOLDER=${folderName}"`,
+    'set "TARGET_DIR=C:\\Program Files (x86)\\Common Files\\Adobe\\CEP\\extensions\\%EXT_FOLDER%"',
+    'set "SCRIPT_DIR=%~dp0"',
+    'set "SILENT=0"',
+    'if /I "%~1"=="/silent" set "SILENT=1"',
+    'if /I "%~1"=="-s" set "SILENT=1"',
+    '',
+    ':: Auto-elevate to Administrator if needed',
+    'net session >nul 2>&1',
+    'if %errorlevel% neq 0 (',
+    `    echo [${config.panelName}] Запрос прав администратора...`,
+    '    if "%SILENT%"=="1" (',
+    '        powershell -NoProfile -Command "Start-Process -FilePath \'%~f0\' -ArgumentList \'/silent\' -Verb RunAs"',
+    '    ) else (',
+    '        powershell -NoProfile -Command "Start-Process -FilePath \'%~f0\' -Verb RunAs"',
+    '    )',
+    '    exit /b',
+    ')',
+    '',
+    ':: Detect source folder containing CSXS\\manifest.xml',
+    'set "SRC_DIR="',
+    'if exist "%SCRIPT_DIR%CSXS\\manifest.xml" (',
+    '    set "SRC_DIR=%SCRIPT_DIR%"',
+    ') else if exist "%SCRIPT_DIR%%EXT_FOLDER%\\CSXS\\manifest.xml" (',
+    '    set "SRC_DIR=%SCRIPT_DIR%%EXT_FOLDER%\\"',
+    ')',
+    '',
+    'if "%SILENT%"=="1" goto :do_install',
+    '',
+    'cls',
+    'echo ================================================================',
+    `echo   %EXT_NAME% v${config.version} — Установщик для Adobe After Effects`,
+    'echo   Made with AI  ^|  MIT License',
+    'echo ================================================================',
+    'echo.',
+    'if defined SRC_DIR (',
+    '    echo   Найден пакет: %SRC_DIR%',
+    ') else (',
+    '    echo   [!] Папка %EXT_FOLDER% с CSXS\\manifest.xml не найдена рядом.',
+    ')',
+    'echo   Целевая папка: %TARGET_DIR%',
+    'echo.',
+    'echo   [1] Установить / обновить %EXT_NAME% + включить PlayerDebugMode',
+    'echo   [2] Удалить %EXT_NAME% (модели Whisper останутся)',
+    'echo   [3] Только включить PlayerDebugMode',
+    'echo   [0] Выход',
+    'echo.',
+    'set /p "CHOICE=Выберите действие [1]: "',
+    'if "%CHOICE%"=="" set "CHOICE=1"',
+    'if "%CHOICE%"=="1" goto :do_install',
+    'if "%CHOICE%"=="2" goto :do_uninstall',
+    'if "%CHOICE%"=="3" goto :do_debug_only',
+    'if "%CHOICE%"=="0" exit /b 0',
+    'goto :do_install',
+    '',
+    ':do_debug_only',
+    'call :enable_debug',
+    'echo.',
+    'echo [OK] PlayerDebugMode включён для CSXS.9 - CSXS.15.',
+    'echo Перезапустите After Effects.',
+    'echo.',
+    'pause',
+    'exit /b 0',
+    '',
+    ':do_uninstall',
+    'echo.',
+    `echo [${config.panelName}] Удаление %TARGET_DIR%...`,
+    'if exist "%TARGET_DIR%" (',
+    '    rmdir /s /q "%TARGET_DIR%"',
+    '    echo [OK] Плагин удалён. Кэш Whisper в %%APPDATA%%\\KineticTypeCEP\\engine сохранён.',
+    ') else (',
+    '    echo [i] Папка плагина не найдена — нечего удалять.',
+    ')',
+    'echo.',
+    'pause',
+    'exit /b 0',
+    '',
+    ':do_install',
+    'echo.',
+    'if not defined SRC_DIR (',
+    '    echo [ОШИБКА] Не найдена папка %EXT_FOLDER% или файл CSXS\\manifest.xml.',
+    `    echo Распакуйте весь архив ${config.panelName}_v*.zip и запустите install_ssub.bat из него.`,
+    '    echo.',
+    '    if "%SILENT%"=="0" pause',
+    '    exit /b 1',
+    ')',
+    '',
+    'call :enable_debug',
+    '',
+    `echo [${config.panelName}] Копирование файлов плагина...`,
+    'if exist "%TARGET_DIR%" rmdir /s /q "%TARGET_DIR%"',
+    'mkdir "%TARGET_DIR%" >nul 2>&1',
+    'xcopy "%SRC_DIR%*" "%TARGET_DIR%\\" /E /I /Y /Q >nul',
+    'if %errorlevel% neq 0 (',
+    '    echo [ОШИБКА] Не удалось скопировать файлы. Закройте After Effects и повторите попытку.',
+    '    echo.',
+    '    if "%SILENT%"=="0" pause',
+    '    exit /b 1',
+    ')',
+    '',
+    'echo [OK] %EXT_NAME% успешно установлен!',
+    'echo [OK] Путь: %TARGET_DIR%',
+    'echo [OK] PlayerDebugMode включён для CSXS.9 - CSXS.15.',
+    'echo.',
+    'echo Дальнейшие шаги:',
+    'echo   1. Перезапустите Adobe After Effects.',
+    'echo   2. Откройте: Window ^> Extensions ^> %EXT_NAME%',
+    'echo   3. На вкладке "Авто" нажмите "Скачать движок" при первом запуске.',
+    'echo.',
+    'if "%SILENT%"=="0" pause',
+    'exit /b 0',
+    '',
+    ':enable_debug',
+    `echo [${config.panelName}] Включение PlayerDebugMode...`,
+    'for %%V in (9 10 11 12 13 14 15) do (',
+    '    reg add "HKCU\\Software\\Adobe\\CSXS.%%V" /t REG_SZ /v PlayerDebugMode /d 1 /f >nul 2>&1',
+    ')',
+    'exit /b 0',
+    '',
+  ];
+  return lines.join('\r\n');
+}
+
 export function generateInstallReadme(config: ExtensionConfig): string {
   const folderName = sanitizeId(config.extensionId).replace(/\./g, '_');
-  return `# ${config.panelName} v${config.version} (Adobe After Effects CEP Extension — Saer Panel UI)
+  return `# ${config.panelName} v${config.version} (Adobe After Effects CEP Extension)
 
-## Быстрая установка / Installation
+![Version](https://img.shields.io/badge/version-${config.version}-2680eb)
+![After Effects](https://img.shields.io/badge/After%20Effects-2020--2026%2B-9999ff)
+![License](https://img.shields.io/badge/license-MIT-4ade80)
+![Made with AI](https://img.shields.io/badge/made%20with-AI-f59e0b)
+
+> **🤖 Сделано с помощью ИИ / Built with AI:** весь проект (интерфейс панели, ExtendScript-ядро, установщик и документация) создан с помощью искусственного интеллекта.
+
+## Быстрая установка на Windows (1 клик)
+
+1. Распакуйте весь архив \`${config.panelName}_v${config.version}.zip\`.
+2. Запустите **\`install_ssub.bat\`** (скрипт сам запросит права администратора).
+3. Нажмите **\`1\`** — плагин скопируется в \`Adobe/CEP/extensions/${folderName}\`, а \`PlayerDebugMode\` включится для \`CSXS.9–CSXS.15\`.
+4. Перезапустите After Effects и откройте **Window → Extensions → ${config.panelName}**.
+
+## Ручная установка
 
 ### 1. Скопируйте папку плагина
-Распакуйте архив и перенесите папку \`${folderName}\` в директорию расширений Adobe CEP:
+Перенесите папку \`${folderName}\` в директорию расширений Adobe CEP:
 
 - **macOS**: \`/Library/Application Support/Adobe/CEP/extensions/${folderName}\`
 - **Windows**: \`C:\\Program Files (x86)\\Common Files\\Adobe\\CEP\\extensions\\${folderName}\`
@@ -5305,37 +5477,33 @@ export function generateInstallReadme(config: ExtensionConfig): string {
 
 **macOS (Terminal):**
 \`\`\`bash
-defaults write com.adobe.CSXS.9 PlayerDebugMode 1
 defaults write com.adobe.CSXS.10 PlayerDebugMode 1
 defaults write com.adobe.CSXS.11 PlayerDebugMode 1
 defaults write com.adobe.CSXS.12 PlayerDebugMode 1
+defaults write com.adobe.CSXS.13 PlayerDebugMode 1
+defaults write com.adobe.CSXS.14 PlayerDebugMode 1
 \`\`\`
 
-**Windows (CMD от имени администратора):**
+**Windows (CMD):**
 \`\`\`cmd
 reg add HKCU\\Software\\Adobe\\CSXS.10 /t REG_SZ /v PlayerDebugMode /d 1 /f
 reg add HKCU\\Software\\Adobe\\CSXS.11 /t REG_SZ /v PlayerDebugMode /d 1 /f
 reg add HKCU\\Software\\Adobe\\CSXS.12 /t REG_SZ /v PlayerDebugMode /d 1 /f
+reg add HKCU\\Software\\Adobe\\CSXS.13 /t REG_SZ /v PlayerDebugMode /d 1 /f
+reg add HKCU\\Software\\Adobe\\CSXS.14 /t REG_SZ /v PlayerDebugMode /d 1 /f
 \`\`\`
 
-### 3. Автозагрузка движка субтитров (встроено прямо в плагин!)
-Ничего вручную ставить не нужно:
-1. Откройте **Window → Extensions → ${config.panelName}**.
-2. При первом запуске панель сама проверит наличие Python, \`faster-whisper\` и выбранной модели.
-3. Если файлов нет — нажмите **«Скачать движок»** (или сразу **«Распознать и создать субтитры»**).
-   - На **Windows** плагин автоматически скачает portable Python 3.11, \`pip\`, \`faster-whisper\` и модель в \`%APPDATA%\\KineticTypeCEP\\engine\`.
-   - На **macOS** создаст изолированное окружение \`venv\` в \`~/Library/Application Support/KineticTypeCEP/engine\`, установит \`faster-whisper\` и скачает модель.
-4. Все этапы скачивания отображаются живым прогресс-баром прямо внутри панели.
+## Возможности
+- **Автономный локальный Whisper** — при первом запуске панель сама скачает portable Python, \`faster-whisper\` и модель в \`%APPDATA%\\KineticTypeCEP\\engine\` (Windows) или \`~/Library/Application Support/KineticTypeCEP/engine\` (macOS).
+- **Слов в одном слое (\`1–6\`)** — быстрый выбор и мгновенная переразбивка готовых субтитров без повторного распознавания.
+- **Скорость анимации (\`0.5×–2×\`)** — работает в предпросмотре пресетов, вкладке «Тест» и в After Effects.
+- **Позиция и читаемость** — по умолчанию снизу (\`50%, 82%\`), перетаскивание на сцене \`16:9 / 9:16\`, сетка \`3×3\`, кнопка **«Из AE»**, тень, обводка и авто-подложка.
+- **Привязка к трекингу (персонажу)** — поддержка **3D Camera Tracker**, **Mocha AE**, **Lockdown** и **Null**.
+- **Вкладка «Тест» (Beta)** — настройка входа/выхода, всех слайдеров анимации, маски снизу, 3D, Motion Blur, Overshoot и кривой Bezier с автоповтором предпросмотра.
+- **Версионирование** — SemVer (\`version.json\` и \`CHANGELOG.md\`).
 
-Также поддерживаются **сторонний HTTP-сервер Whisper** (\`http://localhost:8000/v1/audio/transcriptions\`) и импорт \`.SRT\`, \`.VTT\`, \`.ASS\`, Whisper \`.JSON\`.
-
-### 4. Выбор слоёв из композиции
-Список аудио/видео слоёв загружается прямо из открытой композиции After Effects (как в WaveTools): достаточно выбрать слой в выпадающем списке или нажать **«Взять из AE»** — тайминги автоматически учитывают \`startTime\` и \`stretch\` слоя.
-
-### 5. Вкладка «Тест» (Beta — настройка анимации)
-Во вкладке **«Тест»** доступен полный инспектор анимации из браузерной студии: живое мини-превью, настройка входа/выхода, все 9 слайдеров (смещение X/Y, масштаб, поворот Z, 3D поворот X, прозрачность, трекинг, размытие, наклон), переключатели (маска снизу, 3D слой, Motion Blur, Overshoot), интерактивный редактор кривой Bezier и сохранение пользовательских пресетов.
-### 6. Версионирование
-Плагин использует формат версий **SemVer** (\`MAJOR.MINOR.PATCH\`). История изменений и метаданные сборки хранятся в файлах \`version.json\` и \`CHANGELOG.md\`.
+## Лицензия
+Распространяется по лицензии **[MIT License](LICENSE)**. Проект создан с помощью ИИ и предоставляется «как есть» (AS IS).
 `;
 }
 
@@ -5354,6 +5522,15 @@ export async function downloadCepZipBundle(
   const root = zip.folder(folderName);
   if (!root) throw new Error('Failed to create zip folder');
 
+  const readmeContent = generateInstallReadme(config);
+  const licenseContent = generateMitLicense(config);
+  const installBatContent = generateInstallBat(config);
+
+  // Put 1-click installer, README, and LICENSE at ZIP root for GitHub Releases & easy unzipping
+  zip.file('install_ssub.bat', installBatContent);
+  zip.file('README.md', readmeContent);
+  zip.file('LICENSE', licenseContent);
+
   root.file('CSXS/manifest.xml', generateManifestXml(config));
   root.file('.debug', generateDebugXml(config));
   root.file('index.html', generateCepIndexHtml(config));
@@ -5367,7 +5544,8 @@ export async function downloadCepZipBundle(
   root.file('scripts/transcribe_whisper.py', generateTranscribeWhisperPy());
   root.file('scripts/install_whisper.bat', generateInstallWhisperBat());
   root.file('scripts/install_whisper.sh', generateInstallWhisperSh());
-  root.file('INSTALL_README.md', generateInstallReadme(config));
+  root.file('README.md', readmeContent);
+  root.file('LICENSE', licenseContent);
 
   const blob = await zip.generateAsync({ type: 'blob' });
   const filename = `${safePanelName}_v${config.version}.zip`;
