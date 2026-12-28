@@ -509,7 +509,7 @@ if ! command -v python3 >/dev/null 2>&1; then
   echo "[ОШИБКА] python3 не найден. Установите Python 3.10+ или xcode-select --install."
   exit 1
 fi
-VENV_DIR="$HOME/Library/Application Support/KineticTypeCEP/engine/venv"
+VENV_DIR="$HOME/Library/Application Support/SSUB/engine/venv"
 mkdir -p "$(dirname "$VENV_DIR")"
 if [ ! -d "$VENV_DIR" ]; then
   python3 -m venv "$VENV_DIR"

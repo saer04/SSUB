@@ -72,7 +72,7 @@ echo.
 echo [SSUB] Удаление %TARGET_DIR%...
 if exist "%TARGET_DIR%" (
     rmdir /s /q "%TARGET_DIR%"
-    echo [OK] Плагин удалён. Кэш Whisper в %%APPDATA%%\KineticTypeCEP\engine сохранён.
+    echo [OK] Плагин удалён. Кэш Whisper в %%APPDATA%%\SSUB\engine сохранён.
 ) else (
     echo [i] Папка плагина не найдена — нечего удалять.
 )

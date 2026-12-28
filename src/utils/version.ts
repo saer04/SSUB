@@ -7,10 +7,16 @@ import { ExtensionConfig, VersionBumpType, VersionEntry } from '../types/kinetic
 export const PLUGIN_NAME = 'SSUB';
 export const PLUGIN_EXTENSION_ID = 'com.ssub.cep';
 export const PLUGIN_AUTHOR = 'SSUB';
-export const PLUGIN_BASE_VERSION = '1.5.1';
-export const PLUGIN_HOST_VERSION = 8;
+export const PLUGIN_BASE_VERSION = '1.6.0';
+export const PLUGIN_HOST_VERSION = 9;
 
 export const PLUGIN_CHANGELOG: VersionEntry[] = [
+  {
+    version: '1.6.0',
+    date: '2026-12-28',
+    type: 'minor',
+    note: 'Полное переименование проекта в SSUB: заголовок и мета-теги, package.json, сервер, SSUB_HOST_VER, ключи хранилища, экспорт .SRT, установщик и путь движка SSUB/engine (с поддержкой старого кэша)',
+  },
   {
     version: '1.5.1',
     date: '2026-12-26',

@@ -41,8 +41,8 @@ import { MediaSourceInfo } from './components/AutoSubtitlePanel';
 import { ExportModal } from './components/ExportModal';
 
 const STORAGE_KEYS = {
-  project: 'kinetictype_cep_project_v1',
-  customPresets: 'kinetictype_cep_custom_presets_v1',
+  project: 'ssub_project_v1',
+  customPresets: 'ssub_custom_presets_v1',
 };
 
 const DEFAULT_COMP: CompSettings = {
@@ -138,7 +138,9 @@ function migrateExtConfig(raw?: Partial<ExtensionConfig>): ExtensionConfig {
 
 function loadStoredProject(): StoredProject | null {
   try {
-    const raw = localStorage.getItem(STORAGE_KEYS.project);
+    const raw =
+      localStorage.getItem(STORAGE_KEYS.project) ||
+      localStorage.getItem('kinetictype_cep_project_v1');
     if (!raw) return null;
     const parsed = JSON.parse(raw) as StoredProject;
     if (!parsed || !Array.isArray(parsed.layers) || !parsed.comp) return null;
@@ -150,7 +152,9 @@ function loadStoredProject(): StoredProject | null {
 
 function loadCustomPresets(): KineticPreset[] {
   try {
-    const raw = localStorage.getItem(STORAGE_KEYS.customPresets);
+    const raw =
+      localStorage.getItem(STORAGE_KEYS.customPresets) ||
+      localStorage.getItem('kinetictype_cep_custom_presets_v1');
     if (!raw) return [];
     const parsed = JSON.parse(raw) as KineticPreset[];
     return Array.isArray(parsed) ? parsed : [];

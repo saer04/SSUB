@@ -191,7 +191,8 @@ if (typeof module !== "undefined") {
 
 /**
  * Generates authentic ES3-compatible ExtendScript (.jsx) for Adobe After Effects.
- * Combines Saer Panel reliability (KT_HOST_VER, saerL) and WaveTools host.jsx
+ * SSUB ExtendScript Host generator (ES3 compatible)
+ * Tracks SSUB_HOST_VER for hot-reload in After Effects.
  * subtitle helpers (ktEsc/ktStringify, ktSubsLayers, ktSubsSelect, ktSubsSource).
  */
 export function generateHostScriptJsx(
@@ -259,15 +260,15 @@ export function generateHostScriptJsx(
 
   const coreFunctions = `/*
  * SSUB — ExtendScript Host Engine (v${PLUGIN_HOST_VERSION})
- * Saer Panel + WaveTools subtitle helpers. Strictly ES3-compatible.
+ * Strictly ES3-compatible.
  */
-var KT_HOST_VER = ${PLUGIN_HOST_VERSION};
+var SSUB_HOST_VER = ${PLUGIN_HOST_VERSION};
 
 function saerL(lang, ru, en) {
   return lang === "en" ? en : ru;
 }
 
-/* ---- Robust ES3 JSON serializer (from WaveTools host.jsx) ---- */
+/* ---- Robust ES3 JSON serializer ---- */
 function ktEsc(s) {
   return String(s)
     .replace(/\\\\/g, "\\\\\\\\")
@@ -818,7 +819,7 @@ function ktBuildFromPayload(data) {
   }
 }
 
-/* ---- Subtitle layer helpers (ported from WaveTools host.jsx) ---- */
+/* ---- Subtitle layer helpers ---- */
 function ktSubsLayers() {
   var comp = ktGetComp(), out = [], i, L, kind, sel = 0;
   if (!comp) {
@@ -1077,8 +1078,8 @@ function ktGetSelectedMediaInfo(lang) {
   if (standalone) {
     return `${coreFunctions}
 // Auto-run payload exported from SSUB Studio
-var KT_EXPORT_PAYLOAD = ${jsonPayload};
-var ktResult = ktBuildFromPayload(KT_EXPORT_PAYLOAD);
+var SSUB_EXPORT_PAYLOAD = ${jsonPayload};
+var ktResult = ktBuildFromPayload(SSUB_EXPORT_PAYLOAD);
 alert(ktResult);
 `;
   }
@@ -1097,7 +1098,7 @@ export function generateCepIndexHtml(config: ExtensionConfig): string {
 </head>
 <body>
 <div class="app" id="root">
-  <!-- Header (Saer Panel style) -->
+  <!-- Header -->
   <div class="header">
     <div class="profile-btn" title="${config.panelName} v${config.version}">
       <span class="prof-name">${config.panelName}</span>
@@ -1118,7 +1119,7 @@ export function generateCepIndexHtml(config: ExtensionConfig): string {
     </div>
   </div>
 
-  <!-- Settings Popover (Saer Panel Оформление 2.0) -->
+  <!-- Settings Popover -->
   <div class="settings-bar hidden" id="settingsBar">
     <div class="row-between">
       <div class="row" style="gap:3px">
@@ -1626,7 +1627,7 @@ export function generateCepIndexHtml(config: ExtensionConfig): string {
 }
 
 export function generateCepStyleCss(): string {
-  return `/* Saer Panel — Оформление 2.0 */
+  return `/* SSUB — CEP Panel Styles */
 :root {
   color-scheme: dark;
   --bg: #1b1c1e;
@@ -2199,12 +2200,13 @@ input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance
 export function generateCepMainJs(): string {
   return `(function () {
   var cs = new CSInterface();
-  var KT_HOST_VER = ${PLUGIN_HOST_VERSION};
+  var SSUB_HOST_VER = ${PLUGIN_HOST_VERSION};
   var PREF_KEY = "ssub_prefs_v4";
   var WIN_PY_ZIP_URL = "https://www.python.org/ftp/python/3.11.9/python-3.11.9-embed-amd64.zip";
   var GET_PIP_URL = "https://bootstrap.pypa.io/get-pip.py";
 
-  var CUSTOM_PRESETS_KEY = "kinetictype_custom_presets_v1";
+  var CUSTOM_PRESETS_KEY = "ssub_custom_presets_v1";
+  var LEGACY_CUSTOM_PRESETS_KEY = "kinetictype_custom_presets_v1";
   var state = {
     lang: "ru",
     themeMode: "auto",
@@ -2563,8 +2565,8 @@ export function generateCepMainJs(): string {
   }
 
   function ensureHostLoaded(cb) {
-    cs.evalScript("typeof KT_HOST_VER === 'number' ? KT_HOST_VER : 0", function (ver) {
-      if (parseInt(ver, 10) >= KT_HOST_VER) {
+    cs.evalScript("typeof SSUB_HOST_VER === 'number' ? SSUB_HOST_VER : 0", function (ver) {
+      if (parseInt(ver, 10) >= SSUB_HOST_VER) {
         cb(true);
         return;
       }
@@ -2602,14 +2604,25 @@ export function generateCepMainJs(): string {
   function getEnginePaths() {
     var n = getNode();
     if (!n) return null;
-    var base;
+    var base, legacyBase;
     if (process.platform === "win32") {
-      base = n.path.join(process.env.APPDATA || n.path.join(n.os.homedir(), "AppData", "Roaming"), "KineticTypeCEP", "engine");
+      var appData = process.env.APPDATA || n.path.join(n.os.homedir(), "AppData", "Roaming");
+      base = n.path.join(appData, "SSUB", "engine");
+      legacyBase = n.path.join(appData, "KineticTypeCEP", "engine");
     } else if (process.platform === "darwin") {
-      base = n.path.join(n.os.homedir(), "Library", "Application Support", "KineticTypeCEP", "engine");
+      var macSup = n.path.join(n.os.homedir(), "Library", "Application Support");
+      base = n.path.join(macSup, "SSUB", "engine");
+      legacyBase = n.path.join(macSup, "KineticTypeCEP", "engine");
     } else {
-      base = n.path.join(n.os.homedir(), ".local", "share", "KineticTypeCEP", "engine");
+      var linData = n.path.join(n.os.homedir(), ".local", "share");
+      base = n.path.join(linData, "SSUB", "engine");
+      legacyBase = n.path.join(linData, "KineticTypeCEP", "engine");
     }
+    try {
+      if (!n.fs.existsSync(base) && n.fs.existsSync(legacyBase)) {
+        base = legacyBase;
+      }
+    } catch (e) {}
     var isWin = process.platform === "win32";
     var extPath = cs.getExtensionPath() || "";
     var scriptCandidate = n.path.resolve(extPath, "scripts", "transcribe_whisper.py");
@@ -4083,7 +4096,7 @@ export function generateCepMainJs(): string {
 
   function loadCustomPresets() {
     try {
-      var raw = localStorage.getItem(CUSTOM_PRESETS_KEY);
+      var raw = localStorage.getItem(CUSTOM_PRESETS_KEY) || localStorage.getItem(LEGACY_CUSTOM_PRESETS_KEY);
       if (raw) {
         var arr = JSON.parse(raw);
         if (Array.isArray(arr)) state.customPresets = arr;
@@ -5120,7 +5133,7 @@ export function generateCepMainJs(): string {
     var url = URL.createObjectURL(blob);
     var a = document.createElement("a");
     a.href = url;
-    a.download = "subtitles_kinetictype.srt";
+    a.download = "subtitles_ssub.srt";
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -5393,7 +5406,7 @@ export function generateInstallBat(config: ExtensionConfig): string {
     `echo [${config.panelName}] Удаление %TARGET_DIR%...`,
     'if exist "%TARGET_DIR%" (',
     '    rmdir /s /q "%TARGET_DIR%"',
-    '    echo [OK] Плагин удалён. Кэш Whisper в %%APPDATA%%\\KineticTypeCEP\\engine сохранён.',
+    '    echo [OK] Плагин удалён. Кэш Whisper в %%APPDATA%%\\SSUB\\engine сохранён.',
     ') else (',
     '    echo [i] Папка плагина не найдена — нечего удалять.',
     ')',
@@ -5494,7 +5507,7 @@ reg add HKCU\\Software\\Adobe\\CSXS.14 /t REG_SZ /v PlayerDebugMode /d 1 /f
 \`\`\`
 
 ## Возможности
-- **Автономный локальный Whisper** — при первом запуске панель сама скачает portable Python, \`faster-whisper\` и модель в \`%APPDATA%\\KineticTypeCEP\\engine\` (Windows) или \`~/Library/Application Support/KineticTypeCEP/engine\` (macOS).
+- **Автономный локальный Whisper** — при первом запуске панель сама скачает portable Python, \`faster-whisper\` и модель в \`%APPDATA%\\SSUB\\engine\` (Windows) или \`~/Library/Application Support/SSUB/engine\` (macOS).
 - **Слов в одном слое (\`1–6\`)** — быстрый выбор и мгновенная переразбивка готовых субтитров без повторного распознавания.
 - **Скорость анимации (\`0.5×–2×\`)** — работает в предпросмотре пресетов, вкладке «Тест» и в After Effects.
 - **Позиция и читаемость** — по умолчанию снизу (\`50%, 82%\`), перетаскивание на сцене \`16:9 / 9:16\`, сетка \`3×3\`, кнопка **«Из AE»**, тень, обводка и авто-подложка.

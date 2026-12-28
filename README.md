@@ -1,13 +1,13 @@
 # SSUB — Студия и CEP-плагин субтитров для Adobe After Effects
 
-![Version](https://img.shields.io/badge/version-1.5.1-2680eb)
+![Version](https://img.shields.io/badge/version-1.6.0-2680eb)
 ![After Effects](https://img.shields.io/badge/After%20Effects-2020--2026%2B-9999ff)
 ![License](https://img.shields.io/badge/license-MIT-4ade80)
 ![Made with AI](https://img.shields.io/badge/made%20with-AI-f59e0b)
 
 > **🤖 Сделано с помощью ИИ / Built with AI:** этот проект (интерфейс панели, ExtendScript-ядро для After Effects, веб-студия экспорта, скрипт автоустановки и документация) полностью создан с помощью искусственного интеллекта.
 
-**SSUB** — это веб-студия и генератор CEP-расширения для **Adobe After Effects** в стиле Saer Panel (Оформление 2.0) со встроенным локальным распознаванием речи через **faster-whisper**, живым предпросмотром анимации, гибкой настройкой позиции и привязкой субтитров к трекингу персонажа.
+**SSUB** — это веб-студия и генератор CEP-расширения для **Adobe After Effects** со встроенным локальным распознаванием речи через **faster-whisper**, живым предпросмотром анимации, гибкой настройкой позиции и привязкой субтитров к трекингу персонажа.
 
 ---
 
@@ -27,11 +27,11 @@
 
 ## ⚡ Быстрая установка (Windows)
 
-1. Скачайте свежий архив **`SSUB_v1.5.1.zip`** из раздела **Releases**
+1. Скачайте свежий архив **`SSUB_v1.6.0.zip`** из раздела **Releases**
 2. Распакуйте архив в любую папку.
 3. Запустите **`install_ssub.bat`** (скрипт сам запросит права администратора):
    - выбери **`1`** — установить или обновить плагин (`com_ssub_cep`) и автоматически включить `PlayerDebugMode` для After Effects (`CSXS.9`–`CSXS.15`);
-   - выбери **`2`** — удалить плагин (кэш моделей Whisper в `%APPDATA%\KineticTypeCEP\engine` не удаляется);
+   - выбери **`2`** — удалить плагин (кэш моделей Whisper в `%APPDATA%\SSUB\engine` не удаляется);
    - выбери **`3`** — только включить `PlayerDebugMode`.
 4. Перезапустите After Effects и откройте **`Window → Extensions → SSUB`**.
 
@@ -75,8 +75,8 @@
 
 1. Откройте вкладку **«Авто»** в панели SSUB.
 2. При первом запуске нажмите **«Скачать движок»** (или сразу **«Распознать и создать субтитры»**).
-   - **Windows:** `%APPDATA%\KineticTypeCEP\engine`
-   - **macOS:** `~/Library/Application Support/KineticTypeCEP/engine`
+   - **Windows:** `%APPDATA%\SSUB\engine`
+   - **macOS:** `~/Library/Application Support/SSUB/engine`
 3. Также поддерживаются сторонний **HTTP-сервер Whisper** и импорт `.SRT`, `.VTT`, `.ASS`, `.JSON`.
 
 ---

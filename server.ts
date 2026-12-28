@@ -234,7 +234,7 @@ async function startServer() {
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`KineticType CEP server listening on http://localhost:${PORT}`);
+    console.log(`SSUB server listening on http://localhost:${PORT}`);
   });
 }
 
